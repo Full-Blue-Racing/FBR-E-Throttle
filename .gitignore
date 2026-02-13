@@ -29,6 +29,17 @@ fp-info-cache
 *.xml
 *.csv
 
+# .ccls
+.ccls
+.ccls-cache
+
+# Platformio
+.pio
+.cache
+
+# Helix editor
+.helix
+
 # Generated Files Dir
 generated/
-E-throttle/.DS_Store
+.DS_Store
