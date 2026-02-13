@@ -54,8 +54,9 @@
 
           targetPkgs = pkgs: (with pkgs; [
             platformio-core
-            # platformio-python
+            # llvmPackages.clang-tools
             python313
+            ccls
             unzip
             zip
           ]);
