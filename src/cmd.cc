@@ -4,9 +4,7 @@
 #include "serial.h"
 #include "cmd.h"
 
-bool parse_command(PidState *pid_state, char *command) {
-  printf("constants = %u %u %u\n", (uint32_t)&pid_state->Kp, (uint32_t)&pid_state->Ki, (uint32_t)&pid_state->Kd);
-
+bool parse_command(PidParams *pid_state, char *command) {
   switch (*command) {
     case 'K': {// Constant
       command++;
@@ -16,16 +14,36 @@ bool parse_command(PidState *pid_state, char *command) {
 
       switch (*command) {
         case 'p':
-          constant = &pid_state->Kp;
-          constant_name = "Kp";
+          constant = &pid_state->k_p;
+          constant_name = "k_p";
           break;
         case 'i':
-          constant = &pid_state->Ki;
-          constant_name = "Ki";
+          constant = &pid_state->k_i;
+          constant_name = "k_i";
           break;
         case 'd':
-          constant = &pid_state->Kd;
-          constant_name = "Kd";
+          constant = &pid_state->k_d;
+          constant_name = "k_d";
+          break;
+        case 'a':
+          constant = &pid_state->k_aw;
+          constant_name = "k_aw";
+          break;
+        case 't':
+          constant = &pid_state->k_t;
+          constant_name = "k_t";
+          break;
+        case '+':
+          constant = &pid_state->max;
+          constant_name = "max";
+          break;
+        case '-':
+          constant = &pid_state->min;
+          constant_name = "min";
+          break;
+        case '=':
+          constant = &pid_state->max_rate;
+          constant_name = "max_rate";
           break;
         default:
           serial_printf("Unknown constant: %c\n", *command);
@@ -66,7 +84,20 @@ bool parse_command(PidState *pid_state, char *command) {
 
     } break;
     case '?':
-      serial_printf("Current state:\nKp = %f\nKi = %f\nKd = %f\n", pid_state->Kp, pid_state->Ki, pid_state->Kd);
+      serial_printf(
+        "Current state:\n"
+        "k_p      = %f\n"
+        "k_i      = %f\n"
+        "k_d      = %f\n"
+        "k_aw     = %f\n"
+        "k_t      = %f\n"
+        "min      = %f\n"
+        "max      = %f\n"
+        "max_rate = %f\n",
+        pid_state->k_p, pid_state->k_i, pid_state->k_d,
+        pid_state->k_aw, pid_state->k_t,
+        pid_state->min, pid_state->max, pid_state->max_rate
+      );
       break;
     default:
       serial_printf("Unknown command\n");
@@ -77,7 +108,8 @@ bool parse_command(PidState *pid_state, char *command) {
 }
 
 void task_handle_command(void *params) {
-  PidState *pid_state = (PidState *)params;
+  TaskHandleCommandParams *task_params = (TaskHandleCommandParams *)params;
+  PidParams *pid_params = task_params->pid_params;
 
   for (;;) {
     size_t line_size;
@@ -95,7 +127,9 @@ void task_handle_command(void *params) {
         command++;
       }
 
-      parse_command(pid_state, command);
+      xSemaphoreTake(task_params->params_mutex, pdMS_TO_TICKS(1000));
+      parse_command(pid_params, command);
+      xSemaphoreGive(task_params->params_mutex);
 
       serial_readline_return(line);
     }
