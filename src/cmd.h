@@ -7,13 +7,11 @@ extern "C" {
 
 #include <freertos/ringbuf.h>
 
-typedef struct {
-  float Kp, Ki, Kd;
-} PidState;
+#include "control.h"
 
 typedef struct {
-  PidState *pid_state;
-  RingbufHandle_t ringbuf_handle;
+  PidParams *pid_params;
+  SemaphoreHandle_t params_mutex;
 } TaskHandleCommandParams;
 
 void task_handle_command(void *params);
