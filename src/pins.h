@@ -8,6 +8,7 @@ extern "C" {
 #include <stdint.h>
 
 const uint8_t SPI_CS = 5;
+const uint8_t PEDAL_PIN = 34;
 
 #ifdef __cplusplus
 }
